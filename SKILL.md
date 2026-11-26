@@ -1,6 +1,6 @@
 ---
 name: orca-defaults
-description: 用户已定好的 Orca 编排默认选择：任务分级，worker 的 agent、模型、effort、工作区，重试与升档，权限与拍板，验收，worker 交接后的接力，以及改造方案的拆分与执行流程。加载 orchestration skill、派发 Orca worker、或用户要求"调度""编排"执行工作时使用。
+description: 用户已定好的 Orca 编排默认选择：任务分级，worker 的 agent、模型、effort、工作区，并发上限，重试与升档，权限与拍板，验收，worker 交接后的接力，以及改造方案的拆分与执行流程。加载 orchestration skill、派发 Orca worker、或用户要求"调度""编排"执行工作时使用。
 ---
 
 # Orca 编排默认规则
@@ -45,7 +45,13 @@ description: 用户已定好的 Orca 编排默认选择：任务分级，worker 
 - 一般：`--model magpie/opencode-go/deepseek-v4.1-flash --effort max`
 - 复杂、基座类：`--model magpie/roxygate/claude-opus-5-5 --effort high`
 - 只有一个会改文件的 worker 或全是只读任务时用 `--worktree current`；两个及以上会改文件的 worker 并行时，每个用 `--worktree new-child`。
-- 不限制并发数量。
+
+## 并发上限
+
+- 同时运行的 Orca worker 总数不超过 5 个；其中 opus 档（前端设计、复杂、基座类）不超过 2 个。
+- 计数包括所有未结束的 dispatch：首次派发、重试、升档、接力、审查、只读 worker 都算；升档后按 opus 档计。自带 subagent 不计。
+- 到上限时不派发、不问用户，排队等下次唤醒，有 worker 结束后再补。
+- 补位顺序：先派能解锁更多下游工单的，其次按工单编号。
 
 ## 任务说明必带内容
 
