@@ -31,7 +31,7 @@ description: 用户已定好的 Orca 编排默认选择：任务分级，worker 
 - **排查失败**：重试、升档前不自己读失败日志，让新 worker 在任务说明里带着"上次失败原因见 `<日志或报告路径>`"去读，调度者只看 `worker_done` 的 subject 判断失败类别。
 - **核对 worker 改动**：不自己打开 worker 改过的文件或通读 diff。靠 `worker_done` 里的证据；证据有缺口、需要看代码才能判断时，派只读 worker 核对并返回结论。
 - **合并后的构建和测试**：`git merge` 由调度者执行，构建和测试命令的输出只看退出码和末尾 20 行（如 `... 2>&1 | tail -20`）；失败时派 worker 排查，不自己读完整输出。
-- **审查**：基座类合并前的 opus 审查 worker，只回传"通过/不通过 + 必须修改的问题清单"，详细意见写进文件，报告里只放路径。
+- **审查**：基座类合并前的审查 worker，只回传"通过/不通过 + 必须修改的问题清单"，详细意见写进文件，报告里只放路径。
 - **长内容落文件**：worker 的详细产出（审查意见、调研结果、排查过程）一律写进文件，`worker_done` 正文只放摘要和文件路径，调度者需要时再读。
 
 只有以下情况调度者才自己动手：一两条命令就能确认的事（`git status`、`git log -1`、确认文件是否存在），以及合并、`worker-release`、更新 execution.md 这类只有调度者能做的编排操作。
@@ -41,15 +41,16 @@ description: 用户已定好的 Orca 编排默认选择：任务分级，worker 
 以下是默认值。用户指定了模型或 effort 时，用用户指定的值；只指定了其中一项时，另一项仍按任务档位取默认值。
 
 - 一律 `--agent pi`，不加 `--keep-open`。
-- 前端设计：`--model magpie/roxygate/claude-opus-5-5 --effort medium`
+- 前端设计：`--model magpie/roxygate/claude-opus-5-5 --effort high`
 - 一般：`--model magpie/opencode-go/deepseek-v4.1-flash --effort max`
-- 复杂、基座类：`--model magpie/roxygate/claude-opus-5-5 --effort high`
+- 复杂、基座类：`--model magpie/roxygate/gpt-6.2-sol --effort high`
+- 前端设计、复杂、基座类合称"高档"。
 - 只有一个会改文件的 worker 或全是只读任务时用 `--worktree current`；两个及以上会改文件的 worker 并行时，每个用 `--worktree new-child`。
 
 ## 并发上限
 
-- 同时运行的 Orca worker 总数不超过 5 个；其中 opus 档（前端设计、复杂、基座类）不超过 2 个。
-- 计数包括所有未结束的 dispatch：首次派发、重试、升档、接力、审查、只读 worker 都算；升档后按 opus 档计。自带 subagent 不计。
+- 同时运行的 Orca worker 总数不超过 5 个；其中高档不超过 2 个。
+- 计数包括所有未结束的 dispatch：首次派发、重试、升档、接力、审查、只读 worker 都算；升档后按高档计。自带 subagent 不计。
 - 到上限时不派发、不问用户，排队等下次唤醒，有 worker 结束后再补。
 - 补位顺序：先派能解锁更多下游工单的，其次按工单编号。
 
@@ -71,9 +72,9 @@ worker 不读本 skill，以下内容每次派发都要写进任务说明：
 重试、升档、接力都在同一个 Task 上进行：`worker-start --task <task_id> --retry-of <dispatch_id>`，工作区不会继承，要重新写明（`current`，或原 `new-child` 工作区的 `path:<路径>`）。
 
 - 环境类失败（启动失败、进程退出）：用原模型自动重试 1 次。
-- 低档模型报告做不出来或产出不合格：自动升到 opus 重做 1 次。
+- 一般档模型报告做不出来或产出不合格：自动按复杂档参数重做 1 次。
 - 仍然失败：停下来向用户汇报。
-- 编排者核对 worker 提交的证据（测试、构建、运行结果），只做必要验收，证据有缺口或矛盾时才重跑（重跑和核对方式见"调度者上下文预算"）。基座类改动合并前，再派一个 opus 审查 worker。
+- 编排者核对 worker 提交的证据（测试、构建、运行结果），只做必要验收，证据有缺口或矛盾时才重跑（重跑和核对方式见"调度者上下文预算"）。基座类改动合并前，再按复杂档参数派一个审查 worker。
 
 ## worker 交接后的接力
 
