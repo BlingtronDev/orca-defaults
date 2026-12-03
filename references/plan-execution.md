@@ -1,6 +1,6 @@
 # 改造方案执行流程
 
-用户要求编排执行一个改造方案时按本文件走。档位、模型、失败处理见 SKILL.md。
+用户要求编排执行一个改造方案时按本文件走。档位、agent 和模型、失败处理见 SKILL.md。
 
 ## 流程
 
@@ -8,8 +8,8 @@
 2. 不用拆：整个方案作为一个 Task 派发，不建执行记录。
 3. 要拆：按复杂档参数派一个 worker（`--worktree current`）拆分，任务说明见下文，附上评估结论。
 4. 编排者核对粒度、依赖、档位，有问题用 `send` 让它改；然后把工单清单（编号、标题、档位、依赖）发给用户，同时开始派发，不等确认。
-5. 执行：`run-create` 后每张工单建一个 Task（`task-create --deps`），按工单档位选模型；每次被唤醒，先数正在跑的 worker，再从 `task-list --ready` 里按 SKILL.md 的并发上限补满空位。Orca 在上游 `worker_done` 后就把下游标为 ready，但代码依赖要等上游工单合并进目标分支才算满足：先合并，再启动依赖它的 Task。具体命令见 `orca skills get orchestration --reference references/coordinator-loop.md`。
-6. 编排者维护 `<仓库>/.scratch/<slug>/execution.md`，结构参照 `~/.agents/skills/herdr-implementer/docs/implementation/execution-record.md`：执行入口（目标、方案版本、目标分支和起始 SHA、各档模型）、工单索引与依赖、重要决定（D1、D2… 编号，派发时引用）、逐票决定与集成（工单/尝试、worker 结果、决定和理由、集成 SHA、下一步）、收尾。worker 不改工单、方案和执行记录；工单 Status 由编排者在合并后更新。
+5. 执行：`run-create` 后每张工单建一个 Task（`task-create --deps`），按工单档位取 agent 和模型；每次被唤醒，先数正在跑的 worker，再从 `task-list --ready` 里按 SKILL.md 的并发上限补满空位。Orca 在上游 `worker_done` 后就把下游标为 ready，但代码依赖要等上游工单合并进目标分支才算满足：先合并，再启动依赖它的 Task。具体命令见 `orca skills get orchestration --reference references/coordinator-loop.md`。
+6. 编排者维护 `<仓库>/.scratch/<slug>/execution.md`，结构参照 `~/.agents/skills/herdr-implementer/docs/implementation/execution-record.md`：执行入口（目标、方案版本、目标分支和起始 SHA、各档 agent 和模型）、工单索引与依赖、重要决定（D1、D2… 编号，派发时引用）、逐票决定与集成（工单/尝试、worker 结果、决定和理由、集成 SHA、下一步）、收尾。worker 不改工单、方案和执行记录；工单 Status 由编排者在合并后更新。
 7. 收尾：全部合并后在目标分支跑一次构建和相关测试，结论写进 execution.md 后汇报。
 
 ## 拆分 worker 的任务说明

@@ -40,10 +40,14 @@ description: 用户已定好的 Orca 编排默认选择：任务分级，worker 
 
 以下是默认值。用户指定了模型或 effort 时，用用户指定的值；只指定了其中一项时，另一项仍按任务档位取默认值。
 
-- 一律 `--agent pi`，不加 `--keep-open`。
-- 前端设计：`--model magpie/roxygate/claude-opus-5-5 --effort high`
-- 一般：`--model magpie/opencode-go/deepseek-v4.1-flash --effort max`
-- 复杂、基座类：`--model magpie/roxygate/gpt-6.2-sol --effort high`
+- agent 由模型系列决定，用户换了模型时 agent 跟着换：
+  - Claude 系列：`--agent claude`，`--model` 写原生 ID（如 `claude-opus-5-5`），不带 `magpie/` 前缀。
+  - Gemini 系列：`--agent antigravity`（即 agy），`--model` 写去掉档位后缀的名字（`agy models` 列出的 `gemini-4-neon-high` 写成 `gemini-4-neon`），档位用 `--effort` 传。
+  - 其他系列（GPT、DeepSeek 等）：`--agent pi`，`--model` 写 `magpie/<provider>/<id>`。
+- 不加 `--keep-open`。
+- 前端设计：`--agent claude --model claude-opus-5-5 --effort high`
+- 一般：`--agent pi --model magpie/opencode-go/deepseek-v4.1-flash --effort max`
+- 复杂、基座类：`--agent pi --model magpie/roxygate/gpt-6.2-sol --effort high`
 - 前端设计、复杂、基座类合称"高档"。
 - 只有一个会改文件的 worker 或全是只读任务时用 `--worktree current`；两个及以上会改文件的 worker 并行时，每个用 `--worktree new-child`。
 
@@ -69,7 +73,7 @@ worker 不读本 skill，以下内容每次派发都要写进任务说明：
 
 ## 失败与验收
 
-重试、升档、接力都在同一个 Task 上进行：`worker-start --task <task_id> --retry-of <dispatch_id>`，工作区不会继承，要重新写明（`current`，或原 `new-child` 工作区的 `path:<路径>`）。
+重试、升档、接力都在同一个 Task 上进行：`worker-start --task <task_id> --retry-of <dispatch_id>`，工作区不会继承，要重新写明（`current`，或原 `new-child` 工作区的 `path:<路径>`）。不写 `--agent` 时沿用原 dispatch 的 agent，所以升档换了模型系列时，按"worker 参数"一节写明新的 `--agent`。
 
 - 环境类失败（启动失败、进程退出）：用原模型自动重试 1 次。
 - 一般档模型报告做不出来或产出不合格：自动按复杂档参数重做 1 次。
@@ -78,7 +82,9 @@ worker 不读本 skill，以下内容每次派发都要写进任务说明：
 
 ## worker 交接后的接力
 
-worker 的上下文接近上限时，pi 扩展会让它写交接文档（文件名含 Task ID，存放在 `~/.pi/agent/handoffs/`），然后用 `worker_done --outcome failed` 报告，subject 以"部分完成"开头，`--report-path` 是交接文档。
+本节只适用于 pi worker。claude 和 antigravity worker 没有这个扩展，不会报"部分完成"；它们因上下文耗尽停下时，按"失败与验收"一节处理。
+
+pi worker 的上下文接近上限时，pi 扩展会让它写交接文档（文件名含 Task ID，存放在 `~/.pi/agent/handoffs/`），然后用 `worker_done --outcome failed` 报告，subject 以"部分完成"开头，`--report-path` 是交接文档。
 
 - 收到这种报告时：不问用户，用同档模型、同一工作区在同一 Task 上接力（`--retry-of`）。新 worker 启动时，pi 扩展会按 Task ID 找到交接文档并让它先读，任务说明不用改。
 - 同一任务接力超过 3 次就停下来汇报，可能是任务拆分得不合适。
