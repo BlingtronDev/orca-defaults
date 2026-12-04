@@ -11,12 +11,12 @@ description: 用户已定好的 Orca 编排默认选择：任务分级，worker 
 
 ## 任务分级
 
-- **前端设计**：以视觉和交互为主，包括布局、样式、动效；前端的纯逻辑（状态管理、接口对接）不算。
+- **前端**：改前端代码的任务，视觉交互、状态管理、接口对接、前端基座（构建配置、公共组件库等）都算。前端基座合并前仍按基座类派审查 worker。
 - **基座类**：被大量代码依赖、改错了影响面大，包括架构、公共库、数据库 schema、鉴权、构建和部署配置。
 - **复杂**：需要跨模块推理、排查根因不明的 bug、权衡方案；代码审查也算这一档。
 - **一般**：范围明确的局部改动；调研、写文档也算这一档。
 - **拆分工单**：把改造方案拆成工单。这一档只用于拆分任务本身，不用来给工单定档。
-- 同时属于几档时按高档算：基座/复杂 > 前端 > 一般。
+- 前端类任务一律按前端档，即使同时属于基座、复杂或一般。其余任务同时属于几档时按高档算：基座/复杂 > 一般。
 - 信息不足、判断不了时按"一般"处理，并在汇报里说明归类理由。
 
 ## Orca 还是自带 subagent
@@ -46,12 +46,12 @@ description: 用户已定好的 Orca 编排默认选择：任务分级，worker 
   - Gemini 系列：`--agent antigravity`（即 agy），`--model` 写去掉档位后缀的名字（`agy models` 列出的 `gemini-4-neon-high` 写成 `gemini-4-neon`），档位用 `--effort` 传。
   - 其他系列（GPT、DeepSeek 等）：`--agent pi`，`--model` 写 `magpie/<provider>/<id>`。
 - 不加 `--keep-open`。
-- 前端设计：`--agent claude --model claude-opus-5-5 --effort high`
+- 前端：`--agent claude --model claude-opus-5-5 --effort high`
 - 一般：`--agent pi --model magpie/opencode-go/deepseek-v4.1-flash --effort max`
 - 复杂、基座类：`--agent pi --model magpie/roxygate/gpt-6.2-sol --effort high`
-- 基座类合并前的审查：`--agent antigravity --model gemini-4-neon --effort high`。基座类由 GPT 写，审查换成另一系列的模型，避免同一模型审自己的代码时漏掉同类问题。
+- 基座类合并前的审查：`--agent antigravity --model gemini-4-neon --effort high`。基座类由 GPT 或 Claude 写，审查换成 Gemini，避免同一模型审自己的代码时漏掉同类问题。
 - 拆分工单：`--agent antigravity --model gemini-4-neon --effort high`。
-- 前端设计、复杂、基座类、拆分工单合称"高档"；基座类合并前的审查也按高档计。
+- 前端、复杂、基座类、拆分工单合称"高档"；基座类合并前的审查也按高档计。
 - 只有一个会改文件的 worker 或全是只读任务时用 `--worktree current`；两个及以上会改文件的 worker 并行时，每个用 `--worktree new-child`。
 
 ## 并发上限
