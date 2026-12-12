@@ -48,7 +48,7 @@ description: 用户已定好的 Orca 编排默认选择：任务分级，worker 
 - 不加 `--keep-open`。
 - 前端：`--agent claude --model claude-opus-5-5 --effort high`
 - 一般：`--agent pi --model magpie/opencode-go/deepseek-v4.1-flash --effort max`
-- 复杂、基座类：`--agent pi --model magpie/roxygate/gpt-6.2-sol --effort high`
+- 复杂、基座类：`--agent pi --model magpie/roxygate/gpt-6.3-astra --effort high`
 - 基座类合并前的审查：`--agent antigravity --model gemini-4-neon --effort high`。基座类由 GPT 或 Claude 写，审查换成 Gemini，避免同一模型审自己的代码时漏掉同类问题。
 - 拆分工单：`--agent antigravity --model gemini-4-neon --effort high`。
 - 前端、复杂、基座类、拆分工单合称"高档"；基座类合并前的审查也按高档计。
