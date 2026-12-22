@@ -1,6 +1,6 @@
 ---
 name: orca-defaults
-description: 用户已定好的 Orca 编排默认选择：任务分级，worker 的 agent、模型、effort、工作区，并发上限，重试与升档，权限与拍板，验收，worker 交接后的接力，以及改造方案的拆分与执行流程。加载 orchestration skill、派发 Orca worker、或用户要求"调度""编排"执行工作时使用。
+description: 用户已定好的 Orca 编排默认选择：任务分级，worker 的 agent、模型、effort、工作区，并发上限，重试与升档，拒绝执行的保底，权限与拍板，验收，worker 交接后的接力，以及改造方案的拆分与执行流程。加载 orchestration skill、派发 Orca worker、或用户要求"调度""编排"执行工作时使用。
 ---
 
 # Orca 编排默认规则
@@ -68,6 +68,7 @@ worker 不读本 skill，以下内容每次派发都要写进任务说明：
 - Git：可以本地 commit，不能 push。
 - `worker_done` 正文包含：每条验收标准是否满足和证据、执行过的命令和退出码、HEAD SHA、和任务说明不一致的地方（没有就写"无"，需要拍板的标出来）、剩余事项。
 - `worker_done` 正文保持简洁：证据写命令、退出码和一行结论，不贴完整命令输出、代码或 diff；详细内容写进文件，正文里只放文件路径。
+- 不愿执行任务（全部或其中一部分）时，用 `worker_done --outcome failed` 报告，subject 以"拒绝执行"开头，正文写明拒绝的是哪部分、原因是什么。
 
 ## 权限与拍板
 
@@ -82,6 +83,15 @@ worker 不读本 skill，以下内容每次派发都要写进任务说明：
 - 一般档模型报告做不出来或产出不合格：自动按复杂档参数重做 1 次。
 - 仍然失败：停下来向用户汇报。
 - 编排者核对 worker 提交的证据（测试、构建、运行结果），只做必要验收，证据有缺口或矛盾时才重跑（重跑和核对方式见"调度者上下文预算"）。基座类改动合并前，再派一个审查 worker，参数见"worker 参数"一节的"基座类合并前的审查"。
+
+## 拒绝执行的保底
+
+GPT 或 Claude worker 拒绝执行任务时，改由 Gemini 接力。只有拒绝才这样处理（subject 以"拒绝执行"开头，或者报告里明确说不愿做）；"做不出来"、产出不合格、环境失败仍按"失败与验收"一节处理。
+
+- 收到拒绝报告时：不问用户，在同一 Task 上用 `--retry-of` 接力，参数为 `--agent antigravity --model gemini-4-neon --effort high`，工作区沿用原 dispatch 的（`current`，或 `path:<原 new-child 路径>`），按高档计入并发。任务说明在原有内容后加一句"上一个 worker 拒绝执行，原因见 `<报告路径>`；已有改动保留在工作区里，在其基础上继续"。
+- 每个任务只接力 1 次。Gemini 也拒绝时，停下来向用户汇报两边的拒绝理由。
+- 拒绝理由涉及删除数据或文件、对外操作时，先问用户，不自动接力。
+- 由 Gemini 接力完成的基座类改动，合并前的审查改用原 worker 的模型（`--agent pi --model magpie/roxygate/gpt-6.3-astra --effort high`，原 worker 是 Claude 时用 `--agent claude --model claude-opus-5-5 --effort high`），避免 Gemini 审自己的代码。审查 worker 也拒绝时，停下来向用户汇报。
 
 ## worker 交接后的接力
 
