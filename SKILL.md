@@ -42,11 +42,11 @@ description: 用户已定好的 Orca 编排默认选择：任务分级，worker 
 以下是默认值。用户指定了模型或 effort 时，用用户指定的值；只指定了其中一项时，另一项仍按任务档位取默认值。
 
 - agent 由模型系列决定，用户换了模型时 agent 跟着换：
-  - Claude 系列：`--agent claude`，`--model` 写原生 ID（如 `claude-opus-5-5`），不带 `magpie/` 前缀。
+  - Claude 系列：`--agent claude`，`--model` 写原生 ID（如 `claude-opus-5-6`），不带 `magpie/` 前缀。
   - Gemini 系列：`--agent antigravity`（即 agy），`--model` 写去掉档位后缀的名字（`agy models` 列出的 `gemini-4-neon-high` 写成 `gemini-4-neon`），档位用 `--effort` 传。
   - 其他系列（GPT、DeepSeek 等）：`--agent pi`，`--model` 写 `magpie/<provider>/<id>`。
 - 不加 `--keep-open`。
-- 前端：`--agent claude --model claude-opus-5-5 --effort high`
+- 前端：`--agent claude --model claude-opus-5-6 --effort high`
 - 一般：`--agent pi --model magpie/opencode-go/deepseek-v4.1-flash --effort max`
 - 复杂、基座类：`--agent pi --model magpie/roxygate/gpt-6.3-astra --effort high`
 - 基座类合并前的审查：`--agent antigravity --model gemini-4-neon --effort high`。基座类由 GPT 或 Claude 写，审查换成 Gemini，避免同一模型审自己的代码时漏掉同类问题。
@@ -91,7 +91,7 @@ GPT 或 Claude worker 拒绝执行任务时，改由 Gemini 接力。只有拒�
 - 收到拒绝报告时：不问用户，在同一 Task 上用 `--retry-of` 接力，参数为 `--agent antigravity --model gemini-4-neon --effort high`，工作区沿用原 dispatch 的（`current`，或 `path:<原 new-child 路径>`），按高档计入并发。任务说明在原有内容后加一句"上一个 worker 拒绝执行，原因见 `<报告路径>`；已有改动保留在工作区里，在其基础上继续"。
 - 每个任务只接力 1 次。Gemini 也拒绝时，停下来向用户汇报两边的拒绝理由。
 - 拒绝理由涉及删除数据或文件、对外操作时，先问用户，不自动接力。
-- 由 Gemini 接力完成的基座类改动，合并前的审查改用原 worker 的模型（`--agent pi --model magpie/roxygate/gpt-6.3-astra --effort high`，原 worker 是 Claude 时用 `--agent claude --model claude-opus-5-5 --effort high`），避免 Gemini 审自己的代码。审查 worker 也拒绝时，停下来向用户汇报。
+- 由 Gemini 接力完成的基座类改动，合并前的审查改用原 worker 的模型（`--agent pi --model magpie/roxygate/gpt-6.3-astra --effort high`，原 worker 是 Claude 时用 `--agent claude --model claude-opus-5-6 --effort high`），避免 Gemini 审自己的代码。审查 worker 也拒绝时，停下来向用户汇报。
 
 ## worker 交接后的接力
 
